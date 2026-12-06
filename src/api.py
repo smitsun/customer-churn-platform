@@ -18,13 +18,11 @@ logger = logging.getLogger(__name__)
 
 from contextlib import asynccontextmanager
 
-# Paths
 MODELS_DIR = "models"
 PREPROCESSOR_PATH = os.path.join(MODELS_DIR, "preprocessor.joblib")
 BEST_MODEL_PATH = os.path.join(MODELS_DIR, "best_model.joblib")
 METRICS_PATH = os.path.join(MODELS_DIR, "metrics.json")
 
-# Global variables to store model & preprocessor
 preprocessor = None
 best_model = None
 metadata = None
@@ -64,7 +62,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Input Pydantic Model
 class CustomerPayload(BaseModel):
     Gender: str = Field(..., json_schema_extra={"example": "Female"})
     SeniorCitizen: int = Field(..., json_schema_extra={"example": 0})
@@ -124,22 +121,17 @@ def predict(payload: List[CustomerPayload]):
             )
             
     try:
-        # 1. Convert payload list to pandas DataFrame
         records = [item.model_dump() for item in payload]
         df_input = pd.DataFrame(records)
         
-        # 2. Clean input
         df_clean = clean_data(df_input)
         
-        # 3. Transform using preprocessor
         # Note: drop columns that are not features if they exist
         X_processed = preprocessor.transform(df_clean)
         
-        # 4. Run prediction
         probs = best_model.predict_proba(X_processed)[:, 1]
         preds = best_model.predict(X_processed)
         
-        # 5. Format results
         results = []
         for prob, pred in zip(probs, preds):
             results.append(PredictionResult(

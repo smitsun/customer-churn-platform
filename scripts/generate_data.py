@@ -7,7 +7,6 @@ import math
 def main():
     print("Generating synthetic customer churn dataset...")
     
-    # Paths
     raw_data_dir = os.path.join("data", "raw")
     os.makedirs(raw_data_dir, exist_ok=True)
     
@@ -16,7 +15,6 @@ def main():
     
     num_customers = 1500
     
-    # 1. Generate demographics CSV data
     demographics_data = []
     
     # Seed for reproducibility
@@ -41,7 +39,6 @@ def main():
             "Dependents": dependents
         })
         
-    # Write CSV
     with open(csv_path, mode="w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=["CustomerId", "Gender", "SeniorCitizen", "Partner", "Dependents"])
         writer.writeheader()
@@ -50,8 +47,6 @@ def main():
             
     print(f"Saved demographics CSV to {csv_path}")
     
-    # 2. Generate services and churn SQL database
-    # Connect to SQLite
     if os.path.exists(db_path):
         os.remove(db_path)
         
@@ -125,7 +120,6 @@ def main():
         paperless = "Yes" if random.random() < 0.60 else "No"
         pay_method = random.choice(payment_methods)
         
-        # Calculate MonthlyCharges based on services
         charges = 20.0 # Base rate
         if phone_service == "Yes":
             charges += 10.0
@@ -152,7 +146,6 @@ def main():
         # Add slight variation
         charges = round(charges + random.uniform(-3, 3), 2)
         
-        # Calculate TotalCharges
         tot_charges = charges * tenure
         
         # Simulate missing values for clean data demonstration (around 0.5% of rows)
