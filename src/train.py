@@ -35,11 +35,8 @@ def train_and_evaluate_models(models_dir: str = "models") -> dict:
     """
     os.makedirs(models_dir, exist_ok=True)
     
-    # 1. Ingest Data
     raw_df = ingest_data()
     
-    # 2. Clean & Preprocess
-    # Preprocessor fits and saves itself inside fit_and_save_pipeline
     X_processed, y, preprocessor = fit_and_save_pipeline(raw_df, save_dir=models_dir)
     
     # 3. Train-Test Split (stratified for class balance)
@@ -48,7 +45,6 @@ def train_and_evaluate_models(models_dir: str = "models") -> dict:
     )
     logger.info(f"Split data into train ({X_train.shape[0]} rows) and test ({X_test.shape[0]} rows)")
     
-    # 4. Define models to train
     models = {
         "LogisticRegression": LogisticRegression(max_iter=1000, random_state=42),
         "RandomForest": RandomForestClassifier(n_estimators=150, max_depth=8, random_state=42),
@@ -60,16 +56,13 @@ def train_and_evaluate_models(models_dir: str = "models") -> dict:
     best_model_name = ""
     best_model_obj = None
     
-    # 5. Train & Evaluate each
     for name, model in models.items():
         logger.info(f"Training model: {name}...")
         model.fit(X_train, y_train)
         
-        # Predict
         y_pred = model.predict(X_test)
         y_prob = model.predict_proba(X_test)[:, 1]
         
-        # Calculate Metrics
         acc = accuracy_score(y_test, y_pred)
         prec = precision_score(y_test, y_pred)
         rec = recall_score(y_test, y_pred)
@@ -99,7 +92,6 @@ def train_and_evaluate_models(models_dir: str = "models") -> dict:
             
     logger.info(f"Best Model Selected: {best_model_name} with ROC-AUC = {best_score:.4f}")
     
-    # 6. Save best model and metadata
     best_model_path = os.path.join(models_dir, "best_model.joblib")
     joblib.dump(best_model_obj, best_model_path)
     logger.info(f"Saved best model to {best_model_path}")

@@ -13,7 +13,6 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import sqlite3
 
-# Set page config
 st.set_page_config(
     page_title="Customer Churn Prediction Portal",
     page_icon="📊",
@@ -21,7 +20,6 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom Styling (Dark Glassmorphism UI)
 st.markdown("""
 <style>
     .main {
@@ -68,7 +66,6 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Configurations
 API_URL = "http://localhost:8000"
 MODELS_DIR = "models"
 DB_PATH = os.path.join("data", "raw", "services.db")
@@ -85,13 +82,11 @@ def load_raw_stats():
             df_d = pd.read_csv(CSV_PATH)
             df = pd.merge(df_d, df_s, on="CustomerId")
             
-            # Compute stats
             total_customers = len(df)
             df["TotalCharges"] = pd.to_numeric(df["TotalCharges"].replace(r'^\s*$', "0", regex=True), errors="coerce").fillna(0.0)
             avg_monthly = df["MonthlyCharges"].mean()
             avg_tenure = df["Tenure"].mean()
             
-            # Churn rate
             churn_count = (df["Churn"] == "Yes").sum()
             churn_rate = (churn_count / total_customers) * 100
             
@@ -139,10 +134,8 @@ def predict_churn_local(payload):
             preprocessor = joblib.load(prep_path)
             model = joblib.load(model_path)
             
-            # Format payload as dataframe
             df = pd.DataFrame([payload])
             
-            # Preprocess
             from src.preprocessing import clean_data
             df_clean = clean_data(df)
             X_processed = preprocessor.transform(df_clean)
@@ -166,7 +159,7 @@ st.sidebar.markdown("<h1 style='text-align: center; color: #6366F1;'>ChurnPortal
 st.sidebar.markdown("---")
 page = st.sidebar.radio(
     "Go To",
-    ["Overview & Insights", "Single Customer Predictor", "Model Diagnostic Hub"]
+    ["Overview & Insights", "Single Customer Predictor", "Model diagnostics"]
 )
 
 api_status = check_api_health()
@@ -178,15 +171,12 @@ if api_status:
 else:
     st.sidebar.warning("FastAPI Backend: Offline\n(Running in local fallback mode)")
 
-# Load stats
 stats = load_raw_stats()
 
-# ==============================================================================
 # Page 1: Overview & Insights
-# ==============================================================================
 if page == "Overview & Insights":
     st.markdown("<h1 style='color: #6366F1;'>Customer Churn Insights</h1>", unsafe_allow_html=True)
-    st.write("Understand the key indicators driving customer churn across the business.")
+    st.write("Explore churn patterns in the synthetic customer dataset.")
     st.markdown("<br>", unsafe_allow_html=True)
     
     if stats:
@@ -241,7 +231,7 @@ if page == "Overview & Insights":
             ax.legend(title="Churned?", labelcolor="white", facecolor="#1E293B")
             
             st.pyplot(fig)
-            st.caption("Month-to-month contracts exhibit disproportionately high churn rates compared to long-term commitments.")
+            st.caption("The simulation assigns higher churn risk to month-to-month contracts.")
             
         with c2:
             st.subheader("Distribution of Tenure by Churn Status")
@@ -256,17 +246,15 @@ if page == "Overview & Insights":
             ax.tick_params(colors="white")
             
             st.pyplot(fig)
-            st.caption("New customers (low tenure < 12 months) represent the highest risk bracket for customer churn.")
+            st.caption("Compare the tenure of customers who stayed with those who left.")
 
     else:
-        st.info("No raw database/CSV records found. Run synthetic data generator to load dashboard charts.")
+        st.info("Run scripts/generate_data.py to populate the charts.")
 
-# ==============================================================================
 # Page 2: Single Customer Predictor
-# ==============================================================================
 elif page == "Single Customer Predictor":
     st.markdown("<h1 style='color: #6366F1;'>Predict Churn Risk</h1>", unsafe_allow_html=True)
-    st.write("Enter details of an individual customer to predict their risk of churning.")
+    st.write("Enter a sample customer profile to estimate churn probability.")
     st.markdown("<br>", unsafe_allow_html=True)
     
     # Form layout
@@ -379,14 +367,12 @@ elif page == "Single Customer Predictor":
                     </div>
                     """, unsafe_allow_html=True)
         else:
-            st.error("Could not run prediction. Please ensure model training has been executed successfully.")
+            st.error("Prediction failed. Run src/train.py and try again.")
 
-# ==============================================================================
-# Page 3: Model Diagnostic Hub
-# ==============================================================================
-elif page == "Model Diagnostic Hub":
-    st.markdown("<h1 style='color: #6366F1;'>Model Diagnostic Hub</h1>", unsafe_allow_html=True)
-    st.write("Compare trained models and inspect diagnostic metrics.")
+# Page 3: Model diagnostics
+elif page == "Model diagnostics":
+    st.markdown("<h1 style='color: #6366F1;'>Model diagnostics</h1>", unsafe_allow_html=True)
+    st.write("Compare model scores and evaluation charts.")
     st.markdown("<br>", unsafe_allow_html=True)
     
     # Load comparison metrics
@@ -411,14 +397,14 @@ elif page == "Model Diagnostic Hub":
             if os.path.exists(roc_path):
                 st.image(roc_path, caption="Receiver Operating Characteristic (ROC) curves showing performance of all candidates.")
             else:
-                st.info("ROC Curve Comparison plot not found. Run evaluations script first.")
+                st.info("Run src/evaluate.py to generate ROC curves.")
                 
         with c_cm:
             cm_path = os.path.join(MODELS_DIR, "confusion_matrix.png")
             if os.path.exists(cm_path):
                 st.image(cm_path, caption=f"Confusion Matrix on hold-out test set for {meta['best_model_name']}.")
             else:
-                st.info("Confusion Matrix plot not found. Run evaluations script first.")
+                st.info("Run src/evaluate.py to generate the confusion matrix.")
                 
         st.markdown("<br>---", unsafe_allow_html=True)
         
@@ -428,7 +414,7 @@ elif page == "Model Diagnostic Hub":
         if os.path.exists(fi_path):
             st.image(fi_path, caption="Top features driving churn predictions.")
         else:
-            st.info("Feature importance plot not found. Run evaluations script first.")
+            st.info("Run src/evaluate.py to generate feature importance.")
             
     else:
-        st.info("No trained models or metrics found. Please execute the model training script first.")
+        st.info("Run src/train.py to generate model scores.")

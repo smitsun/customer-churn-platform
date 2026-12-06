@@ -25,28 +25,23 @@ def generate_evaluation_visualizations(models_dir: str = "models") -> None:
     """
     logger.info("Starting model evaluation and visualization generation...")
     
-    # 1. Load data
     raw_df = ingest_data()
     df_clean = clean_data(raw_df)
     
-    # Load preprocessor
     preprocessor_path = os.path.join(models_dir, "preprocessor.joblib")
     if not os.path.exists(preprocessor_path):
         raise FileNotFoundError(f"Preprocessor not found. Please train models first.")
         
     preprocessor = joblib.load(preprocessor_path)
     
-    # Preprocess
     X = df_clean.drop(columns=["Churn", "CustomerId"], errors="ignore")
     y = df_clean["Churn"]
     X_processed = preprocessor.transform(X)
     
-    # Train-test split
     X_train, X_test, y_train, y_test = train_test_split(
         X_processed, y, test_size=0.2, random_state=42, stratify=y
     )
     
-    # Get feature names
     feature_names = get_feature_names(preprocessor)
     
     # 2. Plot ROC Curves Comparison
@@ -99,7 +94,6 @@ def generate_evaluation_visualizations(models_dir: str = "models") -> None:
         best_model = joblib.load(best_model_path)
         y_pred = best_model.predict(X_test)
         
-        # Calculate Confusion Matrix
         cm = confusion_matrix(y_test, y_pred)
         
         plt.figure(figsize=(7, 5))
@@ -128,7 +122,6 @@ def generate_evaluation_visualizations(models_dir: str = "models") -> None:
                 # Use absolute coefficients for Logistic Regression
                 importances = np.abs(best_model.coef_[0])
                 
-            # Create a DataFrame of feature importances
             fi_df = pd.DataFrame({
                 "Feature": feature_names,
                 "Importance": importances

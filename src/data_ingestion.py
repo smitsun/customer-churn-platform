@@ -3,7 +3,6 @@ import pandas as pd
 import sqlite3
 import logging
 
-# Set up logging configuration
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s"
@@ -29,7 +28,6 @@ def ingest_data(csv_path: str = None, db_path: str = None) -> pd.DataFrame:
         
     logger.info(f"Starting data ingestion process.")
     
-    # 1. Load demographics CSV
     if not os.path.exists(csv_path):
         raise FileNotFoundError(f"Demographics CSV file not found at: {csv_path}")
         
@@ -37,7 +35,6 @@ def ingest_data(csv_path: str = None, db_path: str = None) -> pd.DataFrame:
     df_demographics = pd.read_csv(csv_path)
     logger.info(f"Loaded {len(df_demographics)} demographic records. Shape: {df_demographics.shape}")
     
-    # 2. Load services DB
     if not os.path.exists(db_path):
         raise FileNotFoundError(f"Services database file not found at: {db_path}")
         
@@ -52,13 +49,11 @@ def ingest_data(csv_path: str = None, db_path: str = None) -> pd.DataFrame:
         logger.error(f"Error reading services database: {str(e)}")
         raise
         
-    # 3. Merge data
     logger.info("Merging demographic and service records on 'CustomerId'")
     try:
         merged_df = pd.merge(df_demographics, df_services, on="CustomerId", how="inner")
         logger.info(f"Merged dataset successfully. Total records: {len(merged_df)}, Features count: {merged_df.shape[1]}")
         
-        # Verify alignment
         if len(merged_df) < max(len(df_demographics), len(df_services)):
             missing_count = abs(len(df_demographics) - len(merged_df))
             logger.warning(f"Incomplete merge: {missing_count} records did not find matching keys across sources.")
@@ -69,7 +64,6 @@ def ingest_data(csv_path: str = None, db_path: str = None) -> pd.DataFrame:
         raise
 
 if __name__ == "__main__":
-    # Test execution
     try:
         df = ingest_data()
         print("\nIngested DataFrame head:")

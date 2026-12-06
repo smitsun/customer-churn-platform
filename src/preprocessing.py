@@ -28,11 +28,8 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     """
     df = df.copy()
     
-    # 1. Clean TotalCharges
-    # Replace empty spaces with NaN
     if "TotalCharges" in df.columns:
         df["TotalCharges"] = df["TotalCharges"].replace(r'^\s*$', np.nan, regex=True)
-        # Convert to float
         df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
         # Impute missing TotalCharges with median or MonthlyCharges * Tenure
         median_total = df["TotalCharges"].median()
@@ -55,19 +52,16 @@ def build_preprocessing_pipeline() -> ColumnTransformer:
     """
     Constructs the ColumnTransformer pipeline for numerical scaling and categorical encoding.
     """
-    # Numerical preprocessor
     num_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="median")),
         ("scaler", StandardScaler())
     ])
     
-    # Categorical preprocessor
     cat_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="most_frequent")),
         ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False))
     ])
     
-    # Bundle preprocessing for numerical and categorical data
     preprocessor = ColumnTransformer(
         transformers=[
             ("num", num_transformer, NUMERICAL_FEATURES),
@@ -84,7 +78,6 @@ def get_feature_names(column_transformer: ColumnTransformer) -> list:
     """
     feature_names = []
     
-    # Loop over transformers
     for name, trans, cols in column_transformer.transformers_:
         if name == "remainder" or trans == "drop":
             continue
@@ -117,7 +110,6 @@ def fit_and_save_pipeline(df: pd.DataFrame, save_dir: str = None) -> tuple:
     
     preprocessor = build_preprocessing_pipeline()
     
-    # Clean the dataset
     df_clean = clean_data(df)
     
     X = df_clean.drop(columns=[TARGET_COLUMN, "CustomerId"], errors="ignore")
@@ -126,7 +118,6 @@ def fit_and_save_pipeline(df: pd.DataFrame, save_dir: str = None) -> tuple:
     logger.info("Fitting the preprocessing pipeline...")
     X_processed = preprocessor.fit_transform(X)
     
-    # Save the pipeline
     pipeline_path = os.path.join(save_dir, "preprocessor.joblib")
     joblib.dump(preprocessor, pipeline_path)
     logger.info(f"Saved fitted preprocessing pipeline to {pipeline_path}")
